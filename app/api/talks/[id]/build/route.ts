@@ -6,6 +6,7 @@ import {
   deleteConnection,
   getChannel,
   listChannelBlocks,
+  thumbnailSrc,
   updateChannel,
   type ArenaBlock,
 } from "@/lib/arena";
@@ -100,7 +101,7 @@ export async function POST(_req: NextRequest, ctx: RouteContext<"/api/talks/[id]
             blockId: block.id,
             label: blockLabel(block),
             section,
-            thumb: block.image?.square?.src ?? block.image?.small?.src ?? null,
+            thumb: thumbnailSrc(block, "square"),
           });
         }
       }

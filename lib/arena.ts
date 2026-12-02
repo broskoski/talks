@@ -31,7 +31,14 @@ export type ArenaBlock = {
   type: "Text" | "Image" | "Link" | "Attachment" | "Embed" | "PendingBlock";
   title: string | null;
   metadata?: Metadata | null;
-  image?: { small: ImageVersion; medium: ImageVersion; square: ImageVersion; large: ImageVersion } | null;
+  image?: {
+    src?: string;
+    content_type?: string;
+    small: ImageVersion;
+    medium: ImageVersion;
+    square: ImageVersion;
+    large: ImageVersion;
+  } | null;
   /** Present when the block came from a channel's contents. */
   connection?: { id: number; position?: number } | null;
 };
@@ -182,6 +189,17 @@ export async function listChannelBlocks(id: number): Promise<ArenaBlock[]> {
   return items.filter((b): b is ArenaBlock => (b as ArenaBlock).base_type === "Block");
 }
 
+/**
+ * A thumbnail URL for an image block. SVGs use the original file: Are.na's resized
+ * renditions of an SVG drop embedded fonts, so their text comes out blank.
+ */
+export function thumbnailSrc(block: ArenaBlock, size: "small" | "square" = "small"): string | null {
+  const image = block.image;
+  if (!image) return null;
+  if (image.content_type === "image/svg+xml" && image.src) return image.src;
+  return image[size]?.src ?? image.small?.src ?? null;
+}
+
 /** First few image thumbnails for a channel, for the stage cards. */
 export async function channelThumbs(id: number, limit = 4): Promise<string[]> {
   const res = await arenaFetch<Paginated<ArenaBlock | ArenaChannel>>(
@@ -191,7 +209,7 @@ export async function channelThumbs(id: number, limit = 4): Promise<string[]> {
   for (const item of res.data) {
     const block = item as ArenaBlock;
     if (block.base_type !== "Block") continue;
-    const src = block.image?.small?.src;
+    const src = thumbnailSrc(block);
     if (src) thumbs.push(src);
     if (thumbs.length >= limit) break;
   }
